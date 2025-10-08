@@ -137,7 +137,8 @@ function slicer(img,varargin)
 %     noMat                - Boolean. Do not output the mat file containing
 %                            info related to the printed figure. Default:
 %                            False.      
-%     
+%     zoom                - Limits of the slice in pixel space, cell-array {[],
+%                               used to zoom into the slice. Defaults to false.
 %   See also SLICERCOLLAGE, COLORMAPS
 
 %check Matlab version, stop if version is older than 8.4:
@@ -216,7 +217,7 @@ params  =  {'labels','limits','minClusterSize','colormaps','alpha','cbLocation',
             'slices','skip','colormode','showCoordinates','coordinateLocation',...
             'flip_LR',...
             'title','output','fontsize','noMat','show','volume','p-map','size',...
-            'titleLocation'};
+            'titleLocation', 'zoom'};
 defParms = {cellfun(@(x) ['img',x],layerStrings,'UniformOutput',0)', ... % labels
             cellfun(@(x) [min(x(:)) max(x(:))],img,'UniformOutput',0),... % limits: use min and max in each image as limits
             cell(1,nLayers),... % minClusterSize
@@ -229,7 +230,8 @@ defParms = {cellfun(@(x) ['img',x],layerStrings,'UniformOutput',0)', ... % label
             0,... % flip_LR
             [], [], [10 7 6],..., % title; output; fontsize(title,colorbar,coord),
             0, 1, num2cell(ones(1,nLayers)),...%  noMat, show, volume
-            num2cell(zeros(1,nLayers)), 'w170', 'center'}; % p-map, size, titlelocation
+            num2cell(zeros(1,nLayers)), 'w170', 'center', ...% p-map, size, titlelocation
+            false}; % zoom?
 legalValues{1} = {@(x) (iscell(x) && length(x) == nLayers),['Labels is expected '...
     'to be a cell array whose length equals the number of layers. Empty labels ',...
     'will result in no colorbar.']};
@@ -281,10 +283,12 @@ legalValues{25} = {@(x) (iscell(x) && length(x) == nLayers),['P-map is ',...
 legalValues{26} = {@(x) (ischar(x) && (x(1) == 'w' || x(1) == 'h')), ['Size is expected ',...
         'to be a char vector indicating the length in cm of one of the two dimensions, e.g.: ''w180'' or ''h70''.']};
 legalValues{27} = {'left','center','centre','right'}; %titleLocation 
+legalValues{28} = []; %zoom 
+
 [labels,limits,minClusterSize,colorMaps,alpha,cbLocation,margins,...
     innerMargins,mount,view,resolution,zScore,slices,skip,colorMode,...
     showCoordinates,coordinateLocation,flip_LR,Title,output,fontSize,noMat,...
-    show,volume,pmap,printSize,titleLocation] = ParseVarargin(params,defParms,legalValues,varargin,1);
+    show,volume,pmap,printSize,titleLocation, zoom] = ParseVarargin(params,defParms,legalValues,varargin,1);
 %--------------------------------------------------------------------------
 
 % Define default values that cannot be assigned by ParseVarargin (e.g.,
@@ -515,6 +519,7 @@ if showCoordinates
     end
 end
 
+
 count = 0;
 firstRowAxes = cell(mount(2),1);
 for row = 1:mount(1)
@@ -523,7 +528,7 @@ for row = 1:mount(1)
         if count > nPlanes
             break
         end
-        h_ax = plot_slice(pos{row,col},img,view,planes(count),limits,colorMaps,alpha);
+        h_ax = plot_slice(pos{row,col},img,view,planes(count),limits,colorMaps,alpha,zoom);
         if row == 1
             firstRowAxes{col} = h_ax;
         end
@@ -699,7 +704,7 @@ return
 end
 
 
-function h_ax = plot_slice(pos,img,plane,coordinates,limits,colorMaps,alphas)
+function h_ax = plot_slice(pos,img,plane,coordinates,limits,colorMaps,alphas,zoom)
 nLayers = length(img);
 ax = cell(nLayers,1);
 h_ax = [];
@@ -714,7 +719,7 @@ for l = 1:nLayers
     else
         alphadata = [];
     end
-    draw_layer(plane,img{l},coordinates,limits{l},alphadata)
+    draw_layer(plane,img{l},coordinates,limits{l},alphadata,zoom)
     colormap(ax{l},colorMaps{l});
     h_ax = [h_ax,ax{l}];
 end
@@ -779,7 +784,7 @@ return
 end
 
 
-function draw_layer(plane,img,coordinates,limits,alphadata)
+function draw_layer(plane,img,coordinates,limits,alphadata,zoom)
 
 if nargin < 5
     alphadata = [];
@@ -810,7 +815,17 @@ switch plane
 end
 
 imagesc(img,'AlphaData',alphadata); ax = gca; ax.CLim = limits;
+
 AXIS = [1 size(img,2) 1 size(img,1)];
+
+if iscell(zoom)
+    if ~ isempty(zoom{1})
+            AXIS([1, 2]) = [zoom{1}(1), zoom{1}(2)];
+    end
+    if ~ isempty(zoom{2})
+            AXIS([3, 4]) = [zoom{2}(1), zoom{2}(2)];
+    end
+end
 axis(AXIS);
 
 set(gca,'Visible','off');
