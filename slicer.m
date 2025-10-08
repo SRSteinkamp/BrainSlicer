@@ -609,6 +609,12 @@ end
 
 % print figure if an output name is specified
 if ~isempty(output)
+
+    [~, output, extension] = fileparts(output);
+    if isempty(extension)
+        extension = '.png';
+    end
+
     %add output name to figure title
     set(hFig,'name',output)
     %remove any blank space in the outputname
@@ -639,7 +645,13 @@ if ~isempty(output)
 
     %force again the position and finally print image
     set(hFig,'Position',figPos); pause(0.02);
-    print([output,'.png'],'-dpng',['-r',resolution])
+   % print([output,'.png'],'-dpng',['-r',resolution])
+
+    if strcmp(extension, '.png')
+        print([output, extension], '-dpng', ['-r',resolution], '-vectors');
+    elseif strcmp(extension, '.pdf')
+        print([output, extension], '-dpdf', ['-r',resolution],  '-bestfit');
+    end
 
     if ~noMat
         % Store parameters in a structure  
