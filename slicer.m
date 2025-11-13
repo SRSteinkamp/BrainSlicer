@@ -610,7 +610,7 @@ end
 % print figure if an output name is specified
 if ~isempty(output)
 
-    [~, output, extension] = fileparts(output);
+    [outputdir, output, extension] = fileparts(output);
     if isempty(extension)
         extension = '.png';
     end
@@ -648,9 +648,9 @@ if ~isempty(output)
    % print([output,'.png'],'-dpng',['-r',resolution])
 
     if strcmp(extension, '.png')
-        print([output, extension], '-dpng', ['-r',resolution], '-vectors');
+        print(fullfile(outputdir, [output, extension]), '-dpng', ['-r',resolution], '-vector');
     elseif strcmp(extension, '.pdf')
-        print([output, extension], '-dpdf', ['-r',resolution],  '-bestfit');
+        print(fullfile(outputdir, [output, extension]), '-dpdf', ['-r',resolution],  '-bestfit');
     end
 
     if ~noMat
